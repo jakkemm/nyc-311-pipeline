@@ -17,7 +17,7 @@ ARGS = {"owner": "jakkemm", "retry_delay": timedelta(seconds=30)}
 
 def days_to_refresh(nyc_map, db_map):
     return sorted(
-        d
+        d.date()
         for d, nyc_latest in nyc_map.items()
         if d not in db_map or nyc_latest > db_map[d]
     )
@@ -55,7 +55,7 @@ def nyc311_daily_etl():
 
     @task.bash(**SPARK_TASK)
     def clean_data(day):
-        return f"python /opt/airflow/spark_jobs/run_clean.py {day.date().isoformat()}"
+        return f"python /opt/airflow/spark_jobs/run_clean.py {day.isoformat()}"
 
     @task(**DB_TASK)
     def update_db_log(update_rows, *, run_id):

@@ -2,11 +2,12 @@
 Usage:
     python /opt/airflow/spark_jobs/run_clean.py 2024-01-01
 """
+
 import argparse
 from datetime import date
 
-from nyc311.transform.clean import clean_day
 from nyc311.spark import get_spark_session
+from nyc311.transform.clean import clean_day
 
 
 def main():

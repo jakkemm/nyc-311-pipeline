@@ -61,6 +61,10 @@ def nyc311_daily_etl():
     def update_db_log(update_rows, *, run_id):
         db.insert_log_rows(run_id, update_rows)
 
+    @task.bash(**SPARK_TASK)
+    def aggregate_data():
+        return "python /opt/airflow/spark_jobs/run_marts.py"
+
     table = create_table()
     days = dates_to_refresh()
 
@@ -68,9 +72,13 @@ def nyc311_daily_etl():
 
     fetched = fetch_raw_data.expand(day=days)
     cleaned = clean_data.expand(day=days)
+    update = update_db_log(fetched)
+
+    aggregate = aggregate_data()
 
     fetched >> cleaned
-    update_db_log(fetched) << cleaned
+    cleaned >> update
+    update >> aggregate
 
 
 run_day_pipeline = nyc311_daily_etl()

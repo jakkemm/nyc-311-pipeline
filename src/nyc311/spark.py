@@ -11,6 +11,7 @@ def get_spark_session(app_name: str = "nyc311") -> SparkSession:
         .config("spark.sql.session.timeZone", "America/New_York")
         .config("spark.sql.sources.partitionOverwriteMode", "dynamic")
         .config("spark.ui.showConsoleProgress", "false")
+        .config("spark.jars.packages", "org.postgresql:postgresql:42.7.15")
         .getOrCreate()
     )
     spark.sparkContext.setLogLevel("WARN")

@@ -4,6 +4,7 @@ from airflow.decorators import dag, task
 
 from nyc311 import db
 from nyc311.extract import socrata_client as sc
+from nyc311.load import postgres as pg
 
 LOOKBACK_DAYS = 7
 DB_TASK = {"retries": 3, "execution_timeout": timedelta(seconds=60)}
@@ -36,6 +37,7 @@ def nyc311_daily_etl():
     @task(**DB_TASK)
     def create_table():
         db.create_log_table()
+        pg.create_marts_tables()
 
     @task(**DB_TASK)
     def dates_to_refresh(logical_date=None):
@@ -65,6 +67,14 @@ def nyc311_daily_etl():
     def aggregate_data():
         return "python /opt/airflow/spark_jobs/run_marts.py"
 
+    @task.bash(**SPARK_TASK)
+    def stage_data(*, run_id):
+        return f"python /opt/airflow/spark_jobs/stage_pg_write.py {run_id}"
+
+    @task(**DB_TASK)
+    def load_to_pg(*, run_id):
+        pg.publish_mart(run_id)
+
     table = create_table()
     days = dates_to_refresh()
 
@@ -72,13 +82,17 @@ def nyc311_daily_etl():
 
     fetched = fetch_raw_data.expand(day=days)
     cleaned = clean_data.expand(day=days)
-    update = update_db_log(fetched)
+    update_log = update_db_log(fetched)
 
     aggregate = aggregate_data()
+    stage = stage_data()
+    load = load_to_pg()
 
     fetched >> cleaned
-    cleaned >> update
-    update >> aggregate
+    cleaned >> aggregate
+
+    aggregate >> stage >> load
+    load >> update_log
 
 
 run_day_pipeline = nyc311_daily_etl()

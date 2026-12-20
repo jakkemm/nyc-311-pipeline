@@ -7,7 +7,10 @@ import requests
 
 from nyc311 import config
 
-HEADERS = {"X-App-Token": config.SOCRATA_APP_TOKEN} if config.SOCRATA_APP_TOKEN else None
+HEADERS = (
+    {"X-App-Token": config.SOCRATA_APP_TOKEN} if config.SOCRATA_APP_TOKEN else None
+)
+
 
 def _build_filter(day: date, lookback_days: int = 0) -> str:
     start = datetime.combine(day, datetime.min.time())
@@ -15,19 +18,19 @@ def _build_filter(day: date, lookback_days: int = 0) -> str:
     start -= timedelta(days=lookback_days)
 
     where = (
-        f"created_date >= '{start.isoformat()}' "
-        f"AND created_date < '{end.isoformat()}'"
+        f"created_date >= '{start.isoformat()}' AND created_date < '{end.isoformat()}'"
     )
     return where
+
 
 def fetch_day(day: date) -> datetime:
     out_path = config.raw_path(day)
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    tmp_path = out_path.with_suffix(".tmp") 
-    
+    tmp_path = out_path.with_suffix(".tmp")
+
     total, offset = 0, 0
     latest_dt = None
-    
+
     with open(tmp_path, "w", encoding="utf-8") as f:
         while True:
             params = {
@@ -36,7 +39,9 @@ def fetch_day(day: date) -> datetime:
                 "$offset": offset,
                 "$limit": config.PAGE_SIZE,
             }
-            resp = requests.get(config.SOCRATA_URL, params=params, headers=HEADERS, timeout=60)
+            resp = requests.get(
+                config.SOCRATA_URL, params=params, headers=HEADERS, timeout=60
+            )
             resp.raise_for_status()
             rows = resp.json()
 
@@ -60,6 +65,7 @@ def fetch_day(day: date) -> datetime:
     print(f"{day}: wrote {total} rows to {out_path}")
     return latest_dt
 
+
 def is_day_present(day: date) -> bool:
     params = {
         "$select": "count(*)",
@@ -69,6 +75,7 @@ def is_day_present(day: date) -> bool:
     resp.raise_for_status()
     count = int(resp.json()[0]["count"])
     return count > 0
+
 
 def fetch_latest_per(day: date, lookback_days: int = 7) -> date:
     params = {
@@ -85,6 +92,7 @@ def fetch_latest_per(day: date, lookback_days: int = 7) -> date:
         for r in resp.json()
     }
     return result
+
 
 if __name__ == "__main__":
     print(fetch_latest_per(date.fromisoformat(sys.argv[1])))

@@ -12,60 +12,62 @@ from pyspark.sql.types import (
 
 from nyc311 import config
 
-NYC311_SCHEMA = StructType([
-    # Identifiers and timestamps
-    StructField("unique_key", StringType(), True),
-    StructField("created_date", TimestampType(), True),
-    StructField("closed_date", TimestampType(), True),
-    # Complaint information
-    StructField("agency", StringType(), True),
-    StructField("agency_name", StringType(), True),
-    StructField("complaint_type", StringType(), True),
-    StructField("descriptor", StringType(), True),
-    StructField("descriptor_2", StringType(), True),
-    StructField("location_type", StringType(), True),
-    # Address information
-    StructField("incident_zip", StringType(), True),
-    StructField("incident_address", StringType(), True),
-    StructField("street_name", StringType(), True),
-    StructField("cross_street_1", StringType(), True),
-    StructField("cross_street_2", StringType(), True),
-    StructField("intersection_street_1", StringType(), True),
-    StructField("intersection_street_2", StringType(), True),
-    StructField("address_type", StringType(), True),
-    StructField("city", StringType(), True),
-    StructField("landmark", StringType(), True),
-    StructField("facility_type", StringType(), True),
-    # Request status and resolution
-    StructField("status", StringType(), True),
-    StructField("due_date", TimestampType(), True),
-    StructField("resolution_description", StringType(), True),
-    StructField("resolution_action_updated_date", TimestampType(), True),
-    # Administrative geography
-    StructField("community_board", StringType(), True),
-    StructField("council_district", StringType(), True),
-    StructField("police_precinct", StringType(), True),
-    StructField("bbl", StringType(), True),
-    StructField("borough", StringType(), True),
-    # State plane coordinates
-    StructField("x_coordinate_state_plane", DoubleType(), True),
-    StructField("y_coordinate_state_plane", DoubleType(), True),
-    # Request channel and location details
-    StructField("open_data_channel_type", StringType(), True),
-    StructField("park_facility_name", StringType(), True),
-    StructField("park_borough", StringType(), True),
-    StructField("vehicle_type", StringType(), True),
-    StructField("taxi_company_borough", StringType(), True),
-    StructField("taxi_pick_up_location", StringType(), True),
-    StructField("bridge_highway_name", StringType(), True),
-    StructField("bridge_highway_direction", StringType(), True),
-    StructField("road_ramp", StringType(), True),
-    StructField("bridge_highway_segment", StringType(), True),
-    # Geographic coordinates
-    StructField("latitude", DoubleType(), True),
-    StructField("longitude", DoubleType(), True),
-    # `location` (nested GeoJSON Point) is dropped: latitude/longitude already carry it.
-])
+NYC311_SCHEMA = StructType(
+    [
+        # Identifiers and timestamps
+        StructField("unique_key", StringType(), True),
+        StructField("created_date", TimestampType(), True),
+        StructField("closed_date", TimestampType(), True),
+        # Complaint information
+        StructField("agency", StringType(), True),
+        StructField("agency_name", StringType(), True),
+        StructField("complaint_type", StringType(), True),
+        StructField("descriptor", StringType(), True),
+        StructField("descriptor_2", StringType(), True),
+        StructField("location_type", StringType(), True),
+        # Address information
+        StructField("incident_zip", StringType(), True),
+        StructField("incident_address", StringType(), True),
+        StructField("street_name", StringType(), True),
+        StructField("cross_street_1", StringType(), True),
+        StructField("cross_street_2", StringType(), True),
+        StructField("intersection_street_1", StringType(), True),
+        StructField("intersection_street_2", StringType(), True),
+        StructField("address_type", StringType(), True),
+        StructField("city", StringType(), True),
+        StructField("landmark", StringType(), True),
+        StructField("facility_type", StringType(), True),
+        # Request status and resolution
+        StructField("status", StringType(), True),
+        StructField("due_date", TimestampType(), True),
+        StructField("resolution_description", StringType(), True),
+        StructField("resolution_action_updated_date", TimestampType(), True),
+        # Administrative geography
+        StructField("community_board", StringType(), True),
+        StructField("council_district", StringType(), True),
+        StructField("police_precinct", StringType(), True),
+        StructField("bbl", StringType(), True),
+        StructField("borough", StringType(), True),
+        # State plane coordinates
+        StructField("x_coordinate_state_plane", DoubleType(), True),
+        StructField("y_coordinate_state_plane", DoubleType(), True),
+        # Request channel and location details
+        StructField("open_data_channel_type", StringType(), True),
+        StructField("park_facility_name", StringType(), True),
+        StructField("park_borough", StringType(), True),
+        StructField("vehicle_type", StringType(), True),
+        StructField("taxi_company_borough", StringType(), True),
+        StructField("taxi_pick_up_location", StringType(), True),
+        StructField("bridge_highway_name", StringType(), True),
+        StructField("bridge_highway_direction", StringType(), True),
+        StructField("road_ramp", StringType(), True),
+        StructField("bridge_highway_segment", StringType(), True),
+        # Geographic coordinates
+        StructField("latitude", DoubleType(), True),
+        StructField("longitude", DoubleType(), True),
+        # `location` (nested GeoJSON Point) is dropped: latitude/longitude already carry it.
+    ]
+)
 
 TARGET_FIELDS = [f for f in NYC311_SCHEMA.fields]
 STRING_COLS = [f.name for f in TARGET_FIELDS if isinstance(f.dataType, StringType)]
@@ -84,6 +86,7 @@ def read_raw(spark: SparkSession, day: date) -> DataFrame:
     path = config.raw_path(day)
     return spark.read.schema(all_strings).json(str(path))
 
+
 def write_clean(df: DataFrame) -> None:
     """Write Parquet partitioned by created_dt."""
     (
@@ -95,7 +98,10 @@ def write_clean(df: DataFrame) -> None:
 
 def cast_types(df: DataFrame) -> DataFrame:
     """Cast string columns to the types in NYC311_SCHEMA."""
-    return df.select(*[F.col(f.name).cast(f.dataType).alias(f.name) for f in TARGET_FIELDS])
+    return df.select(
+        *[F.col(f.name).cast(f.dataType).alias(f.name) for f in TARGET_FIELDS]
+    )
+
 
 def placeholders_to_null(df: DataFrame) -> DataFrame:
     """Trim strings and turn empty/placeholder values into real NULLs."""
@@ -106,9 +112,13 @@ def placeholders_to_null(df: DataFrame) -> DataFrame:
         )
     return df
 
+
 def drop_unusable_rows(df: DataFrame) -> DataFrame:
     """Only drop rows the pipeline itself can't work with (no key, or no creation time)."""
-    return df.filter(F.col("unique_key").isNotNull() & F.col("created_date").isNotNull())
+    return df.filter(
+        F.col("unique_key").isNotNull() & F.col("created_date").isNotNull()
+    )
+
 
 def normalize(df: DataFrame) -> DataFrame:
     """Makes boroughs uppercase. Boroughs outside the known set become NULL."""
@@ -118,12 +128,12 @@ def normalize(df: DataFrame) -> DataFrame:
         df = df.withColumn(c, F.when(upper.isin(VALID_BOROUGHS), upper))
     return df
 
+
 def add_derived(df: DataFrame) -> DataFrame:
     """Partition date and response time (NULL if still open or if closed before created)."""
     hours = (F.unix_timestamp("closed_date") - F.unix_timestamp("created_date")) / 3600
-    return (
-        df.withColumn("created_dt", F.to_date("created_date"))
-        .withColumn("response_hours", F.when(hours >= 0, hours))
+    return df.withColumn("created_dt", F.to_date("created_date")).withColumn(
+        "response_hours", F.when(hours >= 0, hours)
     )
 
 

@@ -31,6 +31,7 @@ jobs:
     - name: Run tests
       run: |
         docker run --rm \
+          --user root \
           -v "${{ github.workspace }}:/opt/airflow" \
           -v airflow-test-logs:/opt/airflow/logs \
           -w /opt/airflow \

@@ -1,0 +1,20 @@
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: check-yaml
+      - id: debug-statemets
+      - id: end-of-file-fixer
+        files: [dags|dashboard|spark_jobs|src]
+      - id: trailing-whitespace
+        files: [dags|dashboard|spark_jobs|src]
+      - id: check-added-large-files
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.14.2
+    hooks:
+      - id: ruff-check
+        args: [ --fix ]
+        files: [dags|dashboard|spark_jobs|src]
+      - id: ruff-format
+        files: [dags|dashboard|spark_jobs|src]

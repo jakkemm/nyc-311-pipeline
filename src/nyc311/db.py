@@ -23,7 +23,7 @@ def create_log_table() -> None:
 def get_latest_per_day():
     hook = _hook()
     db_days = hook.get_records("""
-        SELECT 
+        SELECT
             dag_run_date,
             MAX(latest_date)
         FROM raw_fetch_logs

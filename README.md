@@ -1,6 +1,8 @@
 # NYC 311 Data Pipeline
 
-Incremental ETL pipeline for NYC's 311 service requests (**4 million rows** Jan–Dec 2026, updated daily). Airflow orchestrates ingestion from the Socrata API, PySpark cleans and aggregates the data, and PostgreSQL serves analytical marts to a dashboard. The whole stack runs locally with one `docker compose up`.
+[![CI](https://github.com/jakkemm/nyc-311-pipeline/actions/workflows/ci.yml/badge.svg)](https://github.com/jakkemm/nyc-311-pipeline/actions/workflows/ci.yml)
+
+Incremental ETL pipeline for NYC's 311 service requests (**4 million rows** Jan 2026 to present, updated daily). Airflow orchestrates ingestion from the Socrata API, PySpark cleans and aggregates the data, and PostgreSQL serves analytical marts to a dashboard. The whole stack runs locally with one `docker compose up`. Unit tests for the PySpark cleaning transformations, run in CI via GitHub Actions (lint, Docker build, pytest).
 
 ![Airflow DAG](docs/airflow-dag.png)
 
@@ -12,6 +14,7 @@ Incremental ETL pipeline for NYC's 311 service requests (**4 million rows** Jan�
 - **Dynamic task mapping.** Airflow creates one fetch and one clean task per stale day, so a single bad day is visible and retryable on its own.
 - **Safe watermark ordering.** The log is written only after marts are built and published to Postgres, so a failed run is simply picked up again next time.
 - **Spark isolated from Airflow.** Spark jobs run as separate processes.
+- **Tested and linted in CI.** GitHub Actions runs ruff, builds the Docker image and runs pytest on every push, pull request and manual trigger. Unit tests cover the PySpark cleaning transformations (type casting, placeholder handling, normalization, derived fields).
 
 ## Architecture
 
@@ -64,8 +67,11 @@ flowchart TD
 | Rows processed | 4 million |
 | Raw data size (gzipped) | 600 MB |
 | Clean layer size (Parquet) | 400 MB |
+| Aggregated data size (Parquet) | 20 MB |
 | Full history load | 77 minutes |
 | Typical incremental run | 1.5 minutes |
+
+Results were measured on a MacBook Air M1, Docker with 4 GB RAM.
 
 ## Tech stack
 
@@ -81,7 +87,7 @@ flowchart TD
 
 ## Running locally
 
-Requirements: Docker and Docker Compose, with at least 6 GB of memory allocated to Docker.
+Requirements: Docker and Docker Compose, with at least 4 GB of memory allocated to Docker.
 
 ```bash
 git clone https://github.com/jakkemm/nyc-311-pipeline.git
@@ -119,6 +125,7 @@ nyc-311-pipeline/
 │   └── db.py                # fetch-log queries
 ├── dashboard/               # Streamlit app (in progress)
 ├── notebooks/               # Exploration
+├── tests/                   # Pytest test scripts
 ├── postgres/init/           # DB initialization SQL
 ├── docker-compose.yml
 └── Dockerfile
@@ -135,9 +142,7 @@ Known trade-offs, stated plainly:
 Planned next:
 
 - [ ] Streamlit dashboard on the Postgres marts (map of complaints by borough, district, precinct)
-- [ ] Unit tests for the cleaning logic and day-selection rules
 - [ ] Data quality checks as DAG tasks (row counts, null keys, day-over-day anomalies)
-- [ ] CI with linting and tests (GitHub Actions)
 - [ ] Median and percentile response-time mart
 
 ## Data source

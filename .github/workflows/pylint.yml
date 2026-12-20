@@ -34,4 +34,7 @@ jobs:
 
     - name: Run tests
       run: |
-        docker run --rm nyc311-airflow:test pytest /opt/airflow/tests -v
+        docker run --rm \
+          --entrypoint python \
+          nyc311-airflow:test \
+          -m pytest /opt/airflow/tests -v

@@ -1,4 +1,3 @@
-
 from datetime import date, datetime
 
 import pytest
@@ -26,8 +25,7 @@ from nyc311.transform.clean import (
 def spark():
     """Create a local Spark session for testing."""
     session = (
-        SparkSession.builder
-        .master("local[2]")
+        SparkSession.builder.master("local[2]")
         .appName("nyc311-cleaning-tests")
         .config("spark.ui.enabled", "false")
         .config("spark.sql.session.timeZone", "UTC")
@@ -41,9 +39,7 @@ def spark():
 # All raw API fields are strings before casting.
 RAW_COLUMNS = [field.name for field in TARGET_FIELDS]
 
-RAW_SCHEMA = StructType(
-    [StructField(name, StringType(), True) for name in RAW_COLUMNS]
-)
+RAW_SCHEMA = StructType([StructField(name, StringType(), True) for name in RAW_COLUMNS])
 
 
 def make_raw_df(spark, *records):
@@ -58,7 +54,6 @@ def make_raw_df(spark, *records):
     return spark.createDataFrame(rows, schema=RAW_SCHEMA)
 
 
-
 def test_cast_types(spark):
     df = make_raw_df(
         spark,
@@ -68,7 +63,7 @@ def test_cast_types(spark):
             "closed_date": "2027-01-12 12:30:00",
             "latitude": "67.0001",
             "longitude": "-69.0001",
-        }
+        },
     )
 
     result = cast_types(df)
@@ -83,6 +78,7 @@ def test_cast_types(spark):
     assert row["latitude"] == pytest.approx(67.0001)
     assert row["longitude"] == pytest.approx(-69.0001)
 
+
 def test_placeholders_to_null(spark):
     df = make_raw_df(
         spark,
@@ -90,10 +86,10 @@ def test_placeholders_to_null(spark):
             "unique_key": "12345",
             "complaint_type": "",
             "community_board": "N/A",
-            "address_type": "NULL", 
+            "address_type": "NULL",
             "incident_address": "UNSPECIFIED",
-            "park_borough": "UNKNOWN"
-        }
+            "park_borough": "UNKNOWN",
+        },
     )
 
     result = placeholders_to_null(df)
@@ -149,7 +145,7 @@ def test_drop_unusable_rows(spark):
         {"unique_key": "12345", "created_date": "2026-01-15 10:00:00"},
         {"unique_key": None, "created_date": "2026-01-15 11:00:00"},
         {"unique_key": "12347", "created_date": None},
-        {"unique_key": None, "created_date": None}
+        {"unique_key": None, "created_date": None},
     )
 
     typed = cast_types(df)
@@ -157,6 +153,7 @@ def test_drop_unusable_rows(spark):
 
     assert result.count() == 1
     assert result.first()["unique_key"] == "12345"
+
 
 def test_normalize(spark):
     df = make_raw_df(
@@ -192,12 +189,15 @@ def test_normalize(spark):
     assert invalid["park_borough"] is None
     assert invalid["taxi_company_borough"] is None
 
+
 def test_add_derived(spark):
-    schema = StructType([
-        StructField("unique_key", StringType(), True),
-        StructField("created_date", TimestampType(), True),
-        StructField("closed_date", TimestampType(), True),
-    ])
+    schema = StructType(
+        [
+            StructField("unique_key", StringType(), True),
+            StructField("created_date", TimestampType(), True),
+            StructField("closed_date", TimestampType(), True),
+        ]
+    )
 
     df = spark.createDataFrame(
         [
@@ -208,10 +208,7 @@ def test_add_derived(spark):
         schema=schema,
     )
 
-    rows = {
-        row["unique_key"]: row
-        for row in add_derived(df).collect()
-    }
+    rows = {row["unique_key"]: row for row in add_derived(df).collect()}
 
     assert rows["12345"]["created_dt"] == date(2026, 1, 1)
     assert rows["12345"]["response_hours"] == pytest.approx(2.5)
@@ -261,10 +258,7 @@ def test_clean_applies_all_transformations(spark):
 
     result = clean(df)
 
-    rows = {
-        row["unique_key"]: row
-        for row in result.collect()
-    }
+    rows = {row["unique_key"]: row for row in result.collect()}
 
     # Rows without a key or creation date are removed.
     assert len(rows) == 3

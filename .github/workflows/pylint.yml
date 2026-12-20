@@ -29,6 +29,8 @@ jobs:
       uses: docker/build-push-action@v7
       with:
         load: true
+        context: .
+        tags: nyc311-airflow:test
 
     - name: Run tests
       run: |

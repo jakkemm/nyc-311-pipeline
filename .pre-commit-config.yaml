@@ -3,7 +3,7 @@ repos:
     rev: v6.0.0
     hooks:
       - id: check-yaml
-      - id: debug-statemets
+      - id: debug-statements
       - id: end-of-file-fixer
         files: ^(dags|dashboard|spark_jobs|src)/
       - id: trailing-whitespace

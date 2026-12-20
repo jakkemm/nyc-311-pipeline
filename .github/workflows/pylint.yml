@@ -32,6 +32,7 @@ jobs:
       run: |
         docker run --rm \
           -v "${{ github.workspace }}:/opt/airflow" \
+          -v airflow-test-logs:/opt/airflow/logs \
           -w /opt/airflow \
           -e PYTHONPATH=/opt/airflow/src \
           nyc311-airflow:test \

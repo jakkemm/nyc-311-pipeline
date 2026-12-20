@@ -19,6 +19,7 @@ x-airflow-common: &airflow-common
     - ./spark_jobs:/opt/airflow/spark_jobs
     - ./data:/opt/airflow/data
     - ./notebooks:/opt/airflow/notebooks
+    - ./tests:/opt/airflow/tests
     - airflow-logs:/opt/airflow/logs
   depends_on:
     postgres:

@@ -25,16 +25,11 @@ jobs:
       uses: docker/build-push-action@v7
       with:
         call: check
+    - name: Build and export to Docker
+      uses: docker/build-push-action@v7
+      with:
+        load: true
 
-    - name: Build Airflow image
-      run: docker build -t nyc311-airflow:test .
     - name: Run tests
       run: |
-        docker run --rm \
-          --user root \
-          -v "${{ github.workspace }}:/opt/airflow" \
-          -v airflow-test-logs:/opt/airflow/logs \
-          -w /opt/airflow \
-          -e PYTHONPATH=/opt/airflow/src \
-          nyc311-airflow:test \
-          pytest tests -v
+        docker run --rm nyc311-airflow:test pytest /opt/airflow/tests -v
